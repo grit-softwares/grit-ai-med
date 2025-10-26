@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎙️ MVP Gravação Médica</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2rem;
+    }
+
+    .api-key-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      backdrop-filter: blur(10px);
+    }
+
+    .api-key-section input {
+      width: 100%;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .api-key-section input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .control-section {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    button {
+      padding: 15px 30px;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      margin: 0 10px;
+    }
+
+    .btn-record {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-record:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(102, 126, 234, 0.6);
+    }
+
+    .btn-stop {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(245, 87, 108, 0.4);
+    }
+
+    .btn-stop:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(245, 87, 108, 0.6);
+    }
+
+    .btn-finalize {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(79, 172, 254, 0.4);
+      margin-top: 20px;
+    }
+
+    .btn-finalize:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(79, 172, 254, 0.6);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .recording-indicator {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .recording-indicator.active {
+      display: flex;
+    }
+
+    .pulse {
+      width: 15px;
+      height: 15px;
+      background: #f5576c;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.5;
+        transform: scale(1.2);
+      }
+    }
+
+    .transcription-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 25px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      backdrop-filter: blur(10px);
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .transcription-section h2 {
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+      color: #4facfe;
+    }
+
+    .transcription-content {
+      line-height: 1.8;
+      font-size: 1rem;
+    }
+
+    .transcription-line {
+      margin-bottom: 8px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .prontuario-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 25px;
+      border-radius: 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    .prontuario-section h2 {
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+      color: #00f2fe;
+    }
+
+    .prontuario-content {
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      font-style: italic;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .error {
+      background: rgba(245, 87, 108, 0.2);
+      border: 1px solid #f5576c;
+      color: #ffcccc;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 10px 0;
+    }
+
+    .success {
+      background: rgba(79, 172, 254, 0.2);
+      border: 1px solid #4facfe;
+      color: #ccf0ff;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎙️ MVP Gravação e Transcrição Médica</h1>
+
+    <div class="api-key-section">
+      <label for="apiKey" style="display: block; margin-bottom: 10px; font-weight: 600;">OpenAI API Key:</label>
+      <input 
+        type="password" 
+        id="apiKey" 
+        placeholder="Cole sua API key da OpenAI aqui (ex: sk-...)" 
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="control-section">
+      <button id="btnRecord" class="btn-record">🎙️ Iniciar Gravação</button>
+      <button id="btnStop" class="btn-stop" style="display: none;">⏹️ Parar Gravação</button>
+      
+      <div class="recording-indicator" id="recordingIndicator">
+        <div class="pulse"></div>
+        <span>Gravando...</span>
+      </div>
+
+      <button id="btnFinalize" class="btn-finalize" disabled>🩺 Finalizar Consulta</button>
+    </div>
+
+    <div class="transcription-section">
+      <h2>📝 Transcrição em Tempo Real</h2>
+      <div id="transcriptionContent" class="transcription-content">
+        <p style="color: rgba(255, 255, 255, 0.5); font-style: italic;">
+          As transcrições aparecerão aqui enquanto você fala...
+        </p>
+      </div>
+    </div>
+
+    <div class="prontuario-section" id="prontuarioSection" style="display: none;">
+      <h2>📋 Prontuário Médico</h2>
+      <div id="prontuarioContent" class="prontuario-content"></div>
+    </div>
+  </div>
+
+  <script>
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let transcriptionText = '';
+    let chunkInterval = null;
+
+    const apiKeyInput = document.getElementById('apiKey');
+    const btnRecord = document.getElementById('btnRecord');
+    const btnStop = document.getElementById('btnStop');
+    const btnFinalize = document.getElementById('btnFinalize');
+    const recordingIndicator = document.getElementById('recordingIndicator');
+    const transcriptionContent = document.getElementById('transcriptionContent');
+    const prontuarioSection = document.getElementById('prontuarioSection');
+    const prontuarioContent = document.getElementById('prontuarioContent');
+
+    btnRecord.addEventListener('click', startRecording);
+    btnStop.addEventListener('click', stopRecording);
+    btnFinalize.addEventListener('click', finalizeConsultation);
+
+    async function startRecording() {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        showMessage('Por favor, insira sua API Key da OpenAI', 'error');
+        return;
+      }
+
+      if (!apiKey.startsWith('sk-')) {
+        showMessage('API Key inválida. Deve começar com "sk-"', 'error');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        mediaRecorder = new MediaRecorder(stream, {
+          mimeType: 'audio/webm'
+        });
+
+        audioChunks = [];
+        transcriptionText = '';
+        transcriptionContent.innerHTML = '<p style="color: rgba(255, 255, 255, 0.5); font-style: italic;">Iniciando gravação...</p>';
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.push(event.data);
+            sendChunkToWhisper(event.data);
+          }
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+
+        // Iniciar gravação em chunks de 10 segundos
+        chunkInterval = setInterval(() => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+            mediaRecorder.start();
+          }
+        }, 10000);
+
+        // Atualizar UI
+        btnRecord.style.display = 'none';
+        btnStop.style.display = 'inline-block';
+        recordingIndicator.classList.add('active');
+        btnFinalize.disabled = false;
+        prontuarioSection.style.display = 'none';
+
+        showMessage('Gravação iniciada com sucesso!', 'success');
+      } catch (error) {
+        showMessage('Erro ao acessar o microfone: ' + error.message, 'error');
+        console.error(error);
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+
+      if (chunkInterval) {
+        clearInterval(chunkInterval);
+        chunkInterval = null;
+      }
+
+      // Parar todas as tracks do stream
+      if (mediaRecorder && mediaRecorder.stream) {
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+      }
+
+      isRecording = false;
+
+      // Atualizar UI
+      btnRecord.style.display = 'inline-block';
+      btnStop.style.display = 'none';
+      recordingIndicator.classList.remove('active');
+
+      showMessage('Gravação finalizada. Você pode finalizar a consulta.', 'success');
+    }
+
+    async function sendChunkToWhisper(audioBlob) {
+      const apiKey = apiKeyInput.value.trim();
+      
+      try {
+        const formData = new FormData();
+        formData.append('file', audioBlob, 'audio.webm');
+        formData.append('model', 'whisper-1');
+        formData.append('language', 'pt');
+
+        const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: formData
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error?.message || 'Erro ao transcrever áudio');
+        }
+
+        const data = await response.json();
+        const transcribedText = data.text.trim();
+
+        if (transcribedText) {
+          transcriptionText += transcribedText + ' ';
+          displayTranscription(transcribedText);
+        }
+      } catch (error) {
+        console.error('Erro ao enviar chunk para Whisper:', error);
+        showMessage('Erro na transcrição: ' + error.message, 'error');
+      }
+    }
+
+    function displayTranscription(text) {
+      const currentContent = transcriptionContent.innerHTML;
+      
+      if (currentContent.includes('Iniciando gravação') || currentContent.includes('As transcrições aparecerão')) {
+        transcriptionContent.innerHTML = '';
+      }
+
+      const line = document.createElement('div');
+      line.className = 'transcription-line';
+      line.textContent = '👤 ' + text;
+      transcriptionContent.appendChild(line);
+      transcriptionContent.scrollTop = transcriptionContent.scrollHeight;
+    }
+
+    async function finalizeConsultation() {
+      if (!transcriptionText.trim()) {
+        showMessage('Nenhuma transcrição disponível. Por favor, grave algo antes de finalizar.', 'error');
+        return;
+      }
+
+      prontuarioSection.style.display = 'block';
+      prontuarioContent.innerHTML = '<div class="loading">Gerando prontuário médico...</div>';
+
+      const apiKey = apiKeyInput.value.trim();
+
+      try {
+        const prompt = `Você é um assistente médico. Abaixo está a transcrição completa de uma consulta entre médico e paciente.
+Gere um prontuário médico claro, organizado e profissional.
+Inclua seções como: Queixa principal, Histórico da doença, Exame físico, Diagnóstico e Conduta.
+
+Transcrição:
+${transcriptionText}`;
+
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: 'gpt-4-turbo-preview',
+            messages: [
+              {
+                role: 'system',
+                content: 'Você é um assistente médico especializado em criar prontuários médicos profissionais e detalhados.'
+              },
+              {
+                role: 'user',
+                content: prompt
+              }
+            ],
+            temperature: 0.3
+          })
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error?.message || 'Erro ao gerar prontuário');
+        }
+
+        const data = await response.json();
+        const prontuario = data.choices[0].message.content;
+
+        prontuarioContent.innerHTML = `<div class="success">✅ Prontuário gerado com sucesso!</div>${prontuario}`;
+
+        // Scroll para o prontuário
+        prontuarioSection.scrollIntoView({ behavior: 'smooth' });
+
+        showMessage('Prontuário médico gerado com sucesso!', 'success');
+      } catch (error) {
+        console.error('Erro ao gerar prontuário:', error);
+        prontuarioContent.innerHTML = `<div class="error">❌ Erro ao gerar prontuário: ${error.message}</div>`;
+        showMessage('Erro ao gerar prontuário: ' + error.message, 'error');
+      }
+    }
+
+    function showMessage(text, type) {
+      // Remove mensagens anteriores
+      const existingMessages = document.querySelectorAll('.temp-message');
+      existingMessages.forEach(msg => msg.remove());
+
+      const message = document.createElement('div');
+      message.className = `temp-message ${type}`;
+      message.textContent = text;
+      
+      document.querySelector('.control-section').appendChild(message);
+
+      setTimeout(() => {
+        message.remove();
+      }, 5000);
+    }
+
+    // Permitir finalizar com Enter na API Key
+    apiKeyInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        if (!isRecording) {
+          startRecording();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
